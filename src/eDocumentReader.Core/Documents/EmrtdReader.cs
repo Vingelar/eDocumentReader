@@ -163,8 +163,12 @@ public sealed class EmrtdReader(CardChannel channel, PkiStore pki)
         var log = channel.Logger;
         var result = new EmrtdReadResult();
         var accessName = T("Zugriffskontrolle", "Access control");
+        IReadOnlyList<DocumentApplication> candidates = options.Candidates is { Count: > 0 } list ? list : [options.IsIdl ? DocumentApplication.Idl : DocumentApplication.Emrtd];
+        // EF.DIR is not part of ISO/IEC 18013 (18013-3 Figures 18/19 show EF.CardAccess and EF.ATR/INFO only):
+        // when only the IDL is read, it is not requested.
+        var readDir = candidates.Any(c => c != DocumentApplication.Idl);
         Plan(FileId("EF.CardAccess"), ReadName("EF.CardAccess"));
-        Plan(FileId(CardFiles.DirName), ReadName(CardFiles.DirName));
+        if (readDir) Plan(FileId(CardFiles.DirName), ReadName(CardFiles.DirName));
         Plan(FileId(CardFiles.AtrInfoName), ReadName(CardFiles.AtrInfoName));
         Plan("access", accessName);
         Plan(FileId("EF.COM"), ReadName("EF.COM"));
@@ -173,7 +177,6 @@ public sealed class EmrtdReader(CardChannel channel, PkiStore pki)
         Plan("Active Authentication", "Active Authentication");
         Plan("Passive Authentication", "Passive Authentication");
 
-        IReadOnlyList<DocumentApplication> candidates = options.Candidates is { Count: > 0 } list ? list : [options.IsIdl ? DocumentApplication.Idl : DocumentApplication.Emrtd];
         options = options.For(candidates[0]);
         result.Application = candidates[0];
 
@@ -205,8 +208,9 @@ public sealed class EmrtdReader(CardChannel channel, PkiStore pki)
 
         // 1a. EF.DIR and EF.ATR/INFO in the MF, still before any SELECT (9303-10 3.11.1/3.11.2, ISO/IEC 7816-4 8.2.1.1).
         //     Both are optional for LDS1; EF.DIR is step 2 of 9303-11 4.2. '6A82' is the normal answer of a chip without them.
+        //     IDL: EF.ATR/INFO only (18013-3 Figure 19, with PACE); EF.DIR is not defined for the IDL.
         atrInfo = null;
-        var dirData = ReadMfFile(CardFiles.SfiDir, CardFiles.FidDir, CardFiles.DirName, result, ct);
+        var dirData = readDir ? ReadMfFile(CardFiles.SfiDir, CardFiles.FidDir, CardFiles.DirName, result, ct) : null;
         if (dirData != null)
         {
             try
