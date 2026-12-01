@@ -50,6 +50,78 @@ if (args.Length >= 3 && args[0] == "apdu")
     return 0;
 }
 
+//   eDocumentReader.Probe ecard <reader-substring> [--values]   – Austrian e-card; personal values are hidden without --values
+if (args.Length >= 2 && args[0] == "ecard")
+{
+    var showValues = args.Contains("--values");
+    var rest = args.Where(a => a != "--values").ToArray();
+    var readerName = PcscTransport.ListReaders().First(r => r.Contains(rest[1], StringComparison.OrdinalIgnoreCase));
+    var ecardLogger = new Logger(LogLevel.Info);
+    if (Environment.GetEnvironmentVariable("EDOC_LOG") == "apdu") ecardLogger.AddSink(new ConsoleSink());
+    using var ecardTransport = new PcscTransport(readerName, ShareMode.Shared);
+    var ecard = new eDocumentReader.Core.Documents.ECardReader(new CardChannel(ecardTransport, ecardLogger))
+        .Read();
+    Console.WriteLine("=== Ablauf ===");
+    foreach (var s in ecard.Steps) Console.WriteLine($"{s.Outcome,-12} {s.Name}: {s.Detail}");
+    Console.WriteLine("=== Anwendungen ===");
+    foreach (var a in ecard.Applications) Console.WriteLine($"{a.AidHex}  {a.Name,-24} DIR={a.InDir} SELECT={a.SelectResult}  {a.FilesText}");
+    Console.WriteLine("=== Daten ===");
+    foreach (var f in ecard.Fields)
+    {
+        var personal = f.File.EndsWith("EF.Grunddaten") || f.File.EndsWith("EF.EHIC") || f.File.EndsWith("EF.ICCSN")
+            || (f.File.EndsWith("EF.C.SV-Sig") && (f.Name.Contains("Inhaber") || f.Name.Contains("Seriennummer"))); // card-individual certificate
+        Console.WriteLine($"{f.File,-36} {f.Name,-44} {(personal && !showValues ? "(" + f.Value.Length + " Zeichen)" : f.Value)}");
+        foreach (var x in f.Findings) Console.WriteLine("    ⚠ " + x);
+    }
+    Console.WriteLine("Lichtbild: " + ecard.ImageStatement);
+    return 0;
+}
+
+//   eDocumentReader.Probe scan <reader-substring> <AID hex | MF> [from-hex] [to-hex]   – SELECT every FID in a DF, lists what exists
+if (args.Length >= 3 && args[0] == "scan")
+{
+    var readerName = PcscTransport.ListReaders().First(r => r.Contains(args[1], StringComparison.OrdinalIgnoreCase));
+    var from = args.Length > 3 ? Convert.ToInt32(args[3], 16) : 0x0000;
+    var to = args.Length > 4 ? Convert.ToInt32(args[4], 16) : 0xFFFF;
+    PcscTransport? scanTransport = null;
+    CardChannel? scanChannel = null;
+    void Connect()
+    {
+        scanTransport?.Dispose();
+        scanTransport = new PcscTransport(readerName, ShareMode.Shared);
+        scanChannel = new CardChannel(scanTransport, new Logger(LogLevel.Off));
+    }
+    void SelectDf()
+    {
+        scanChannel!.Transmit(new CommandApdu(0x00, 0xA4, 0x00, 0x0C, [0x3F, 0x00]));
+        if (!args[2].Equals("MF", StringComparison.OrdinalIgnoreCase)) scanChannel.Transmit(new CommandApdu(0x00, 0xA4, 0x04, 0x0C, Hex.Parse(args[2])));
+    }
+    Connect();
+    SelectDf();
+    for (var fid = from; fid <= to; fid++)
+    {
+        if (fid is 0x3F00 or 0x3FFF or 0xFFFF) continue;
+        eDocumentReader.Core.Apdu.ResponseApdu r;
+        try { r = scanChannel!.Transmit(new CommandApdu(0x00, 0xA4, 0x02, 0x04, [(byte)(fid >> 8), (byte)fid], 256)); }
+        catch (PcscException ex)
+        {
+            // Card reset or removed (another process, RF field): reconnect and repeat this FID.
+            Console.Error.WriteLine($"{fid:X4}: {ex.Message} – neu verbinden");
+            Thread.Sleep(1000);
+            try { Connect(); SelectDf(); } catch (PcscException) { }
+            fid--;
+            continue;
+        }
+        if (r.Status.Value is 0x6A82 or 0x6A86 or 0x6A87) continue;
+        Console.WriteLine($"{fid:X4}: {r.Status} {Hex.Of(r.Data)}");
+        SelectDf(); // a found DF changes the current DF
+        if (fid % 0x1000 == 0) Console.Out.Flush();
+    }
+    scanTransport?.Dispose();
+    Console.WriteLine("Scan beendet.");
+    return 0;
+}
+
 //   eDocumentReader.Probe evrc <reader-substring> [output-dir]
 if (args.Length >= 2 && args[0] == "evrc")
 {

@@ -41,7 +41,7 @@ public sealed partial class MainViewModel
     [ObservableProperty] private bool runTerminalAuthentication = true;
     [ObservableProperty] private bool runActiveAuthentication = true;
 
-    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ReadDocumentCommand), nameof(CancelReadCommand), nameof(ConnectCommand), nameof(DisconnectCommand), nameof(ReadEvrcCommand))] private bool isReading;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ReadDocumentCommand), nameof(CancelReadCommand), nameof(ConnectCommand), nameof(DisconnectCommand), nameof(ReadEvrcCommand), nameof(ReadECardCommand))] private bool isReading;
     [ObservableProperty] private double readProgress;
     [ObservableProperty] private string readStage = string.Empty;
 
@@ -360,6 +360,7 @@ public sealed partial class MainViewModel
         lastFiles = [];
         faces = [];
         EvrcFields.Clear();
+        ClearECard();
         HasResult = false;
         ReadSteps.Clear();
         MrzRows.Clear();

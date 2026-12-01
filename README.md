@@ -13,6 +13,7 @@ Oberfläche und Meldungen auf Deutsch oder Englisch (Menü *Einstellungen → Sp
   Active Authentication und Passive Authentication mit CSCA-Kette und CRL; Anzeige von MRZ und Gesichtsbild.
 - **Führerschein (IDL, ISO/IEC 18013-2/-3):** BAP und PACE, EAP mit Terminal Authentication, aufbereitete Anzeige der Datengruppen.
 - **Zulassungsbescheinigung (eVRC, Richtlinie 2003/127/EG):** Lesen und Signaturprüfung.
+- **Österreichische e-card:** Personendaten und EKVK (kontaktbehaftet ohne PIN), Anwendungen und PKCS#15-Struktur, Zertifikate der SV-Signatur, Prüfung auf ein Lichtbild im Chip; kontaktlos nur die frei lesbaren Teile (siehe [docs/ECard.md](docs/ECard.md)).
 - **Analyse:** Dateibaum mit BER-TLV-Struktur und Normbefunden, Sicherheitsbericht, ATR-Auswertung, APDU-Konsole, Kommunikationslog.
 - **PKI-Speicher:** Import von CSCA/DS, Master Lists, CRLs, CV-Zertifikaten und Terminalschlüsseln.
 - **Export:** einzelne EF-Dateien oder ein vollständiger Datensatz (`project.json` + `ef/*.bin`).
@@ -69,6 +70,7 @@ User interface and messages in German or English (menu *Settings → Language*).
   Active Authentication and Passive Authentication with CSCA chain and CRL; display of MRZ and facial image.
 - **Driving licence (IDL, ISO/IEC 18013-2/-3):** BAP and PACE, EAP with Terminal Authentication, prepared display of the data groups.
 - **Vehicle registration certificate (eVRC, Directive 2003/127/EC):** reading and signature verification.
+- **Austrian e-card:** personal data and EHIC (contact interface, no PIN), applications and PKCS#15 structure, SV signature certificates, check for a photo in the chip; contactless only the freely readable parts (see [docs/ECard.md](docs/ECard.md)).
 - **Analysis:** file tree with BER-TLV structure and conformance findings, security report, ATR analysis, APDU console, communication log.
 - **PKI store:** import of CSCA/DS, Master Lists, CRLs, CV certificates and terminal keys.
 - **Export:** single EF files or a complete data set (`project.json` + `ef/*.bin`).

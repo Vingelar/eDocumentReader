@@ -57,7 +57,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public IReadOnlyList<LogLevel> AvailableLevels { get; } = Enum.GetValues<LogLevel>();
     public CardChannel? Channel { get; private set; }
 
-    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(ReadDocumentCommand), nameof(ReadEvrcCommand))] private ReaderItem? selectedReader;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(ReadDocumentCommand), nameof(ReadEvrcCommand), nameof(ReadECardCommand))] private ReaderItem? selectedReader;
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand), nameof(SendApduCommand))] private bool isConnected;
     [ObservableProperty] private string statusText = T("Bereit", "Ready");
     [ObservableProperty] private string cardInfo = string.Empty;
