@@ -6,9 +6,10 @@ using eDocumentReader.Core.Util;
 namespace eDocumentReader.App.ViewModels;
 
 /// <summary>Node of the file tree: an EF as read from the chip, or one BER-TLV data object inside it.</summary>
-public sealed class FileNode
+public sealed class FileNode : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
 {
     private const int MaxHexBytes = 64 * 1024;
+    private bool isExpanded;
 
     public required string Header { get; init; }
     public required byte[] Data { get; init; }
@@ -17,7 +18,14 @@ public sealed class FileNode
     public string Details { get; init; } = string.Empty;
     public List<FileNode> Children { get; init; } = [];
     public bool HasFindings { get; init; }
-    public bool IsExpanded { get; set; }
+    public bool IsExpanded { get => isExpanded; set => SetProperty(ref isExpanded, value); }
+
+    /// <summary>Expands or collapses this node and all nodes below it.</summary>
+    public void SetExpandedRecursive(bool expanded)
+    {
+        IsExpanded = expanded && Children.Count > 0;
+        foreach (var child in Children) child.SetExpandedRecursive(expanded);
+    }
 
     public string HexDump => Data.Length <= MaxHexBytes
         ? Hex.Dump(Data)

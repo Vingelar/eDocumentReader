@@ -69,9 +69,9 @@
         </StatusBar>
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="3*" />
+                <RowDefinition Height="4*" />
                 <RowDefinition Height="5" />
-                <RowDefinition Height="2*" />
+                <RowDefinition Height="1*" MinHeight="120" />
             </Grid.RowDefinitions>
             <TabControl Grid.Row="0">
                 <TabItem Header="{l:Tr 'Dokument', En='Document'}">
@@ -363,16 +363,20 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <DockPanel>
-                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,4">
+                            <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,4">
+                                <Button Content="{l:Tr 'Alle zuklappen', En='Collapse all'}" Command="{Binding CollapseAllFilesCommand}"
+                                        ToolTip="{l:Tr 'Alle Dateien im Baum zuklappen', En='Collapse all files in the tree'}" />
+                                <Button Content="{l:Tr 'Alle aufklappen', En='Expand all'}" Command="{Binding ExpandAllFilesCommand}"
+                                        ToolTip="{l:Tr 'Alle Dateien im Baum mit allen Datenobjekten aufklappen', En='Expand all files in the tree with all data objects'}" />
                                 <Button Content="{l:Tr 'Datensatz (Set) speichern…', En='Save data set…'}" Command="{Binding SaveSetCommand}" FontWeight="Bold"
                                         ToolTip="{l:Tr 'Ordner mit project.json und ef/*.bin nach SET-FORMAT.md (Import in PaceSetupGen)', En='Folder with project.json and ef/*.bin according to SET-FORMAT.md (import into PaceSetupGen)'}" />
                                 <Button Content="{l:Tr 'Datei speichern…', En='Save file…'}" Command="{Binding SaveSelectedFileCommand}"
                                         ToolTip="{l:Tr 'Ausgewählte Datei (oberste Ebene im Baum) als DG&lt;n&gt;.bin / EF.xxx.bin speichern', En='Save the selected file (top level of the tree) as DG&lt;n&gt;.bin / EF.xxx.bin'}" />
-                            </StackPanel>
+                            </WrapPanel>
                             <TreeView ItemsSource="{Binding FileNodes}" SelectedItemChanged="FileTree_SelectedItemChanged">
                                 <TreeView.ItemContainerStyle>
                                     <Style TargetType="TreeViewItem">
-                                        <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=OneTime}" />
+                                        <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
                                     </Style>
                                 </TreeView.ItemContainerStyle>
                                 <TreeView.ItemTemplate>

@@ -237,7 +237,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         LogSink.Clear();
         allLogEntries.Clear();
         LogEntries.Clear();
+        // The result list belongs to the log (its steps point into it); a running read keeps adding to it.
+        if (!IsReading) ReadSteps.Clear();
     }
+
+    [RelayCommand]
+    private void ExpandAllFiles() { foreach (var node in FileNodes) node.SetExpandedRecursive(true); }
+
+    [RelayCommand]
+    private void CollapseAllFiles() { foreach (var node in FileNodes) node.SetExpandedRecursive(false); }
 
     [RelayCommand]
     private void SaveLog()
