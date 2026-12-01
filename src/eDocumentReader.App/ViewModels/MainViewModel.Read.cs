@@ -24,6 +24,7 @@ public sealed partial class MainViewModel
     private List<FaceImage> faces = [];
     private Mrz? pastedMrz;
     private IdlMrz? pastedIdlMrz;
+    private IdlInputString? pastedIdlInput;
 
     // Access key. Personal data stays in memory only and is never written to settings or logs.
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ReadDocumentCommand))] private bool useCan;
@@ -60,12 +61,16 @@ public sealed partial class MainViewModel
     public ObservableCollection<MrzRow> MrzRows { get; } = [];
     public ObservableCollection<FileNode> FileNodes { get; } = [];
 
-    /// <summary>Accepts a complete MRZ (TD1/TD2/TD3) or the second TD3 line and fills the three key fields.</summary>
+    /// <summary>
+    /// Accepts a complete MRZ (TD1/TD2/TD3) or the second TD3 line and fills the three key fields, the 30-character
+    /// IDL MRZ, or the IDL input string printed in an SAI ('1…' BAP, 'P…' PACE only; ISO/IEC 18013-3 8.3.2.2).
+    /// </summary>
     partial void OnMrzInputChanged(string value)
     {
         var text = value.Trim();
         pastedMrz = null;
         pastedIdlMrz = null;
+        pastedIdlInput = null;
         if (text.Length == 0) { AccessKeyHint = string.Empty; ReadDocumentCommand.NotifyCanExecuteChanged(); return; }
         if (IdlMrz.LooksLikeIdlMrz(text))
         {
@@ -73,6 +78,17 @@ public sealed partial class MainViewModel
             ReadDocumentCommand.NotifyCanExecuteChanged();
             AccessKeyHint = T($"Führerschein-MRZ (ISO/IEC 18013) übernommen, BAP-Konfiguration {pastedIdlMrz.Configuration}, ", $"Driving licence MRZ (ISO/IEC 18013) accepted, BAP configuration {pastedIdlMrz.Configuration}, ") +
                 (pastedIdlMrz.CheckDigitValid ? T("Prüfziffer korrekt.", "check digit correct.") : T("Prüfziffer FALSCH – MRZ bitte kontrollieren.", "check digit WRONG – please check the MRZ."));
+            return;
+        }
+        // SAI input string: one line starting with '1' or 'P'. A 44-character TD3 line 2 with valid check digits
+        // (document numbers may start with 'P' or a digit) stays an MRZ.
+        if (!text.Contains('\n') && IdlInputString.LooksLikeInputString(text) && !IsValidTd3Line2(text))
+        {
+            pastedIdlInput = IdlInputString.Parse(text);
+            ReadDocumentCommand.NotifyCanExecuteChanged();
+            AccessKeyHint = pastedIdlInput.PaceOnly
+                ? T("Führerschein-Input-String aus der SAI (ISO/IEC 18013-3 8.3.2.2) übernommen: nur PACE („P“).", "Driving licence input string from the SAI (ISO/IEC 18013-3 8.3.2.2) accepted: PACE only ('P').")
+                : T("Führerschein-Input-String aus der SAI (ISO/IEC 18013-3 8.3.2.2) übernommen: BAP-Konfiguration 1 („1“), PACE ebenfalls möglich.", "Driving licence input string from the SAI (ISO/IEC 18013-3 8.3.2.2) accepted: BAP configuration 1 ('1'), PACE possible as well.");
             return;
         }
         try
@@ -91,8 +107,19 @@ public sealed partial class MainViewModel
         }
         catch (FormatException ex)
         {
-            AccessKeyHint = ex.Message;
+            // One line that starts like an input string: explain what is wrong with it rather than the MRZ error.
+            AccessKeyHint = !text.Contains('\n') && text[0] is IdlInputString.ConfigBap1 or IdlInputString.ConfigPaceOnly && IdlInputString.Problem(text) is { } p
+                ? p
+                : ex.Message;
         }
+    }
+
+    private static bool IsValidTd3Line2(string text)
+    {
+        var compact = text.Replace(" ", "");
+        if (compact.Length != 44) return false;
+        try { return Mrz.Parse("P<XXX" + new string('<', 39) + "\n" + compact).Fields.All(f => f.Valid != false || f.Key == "composite"); }
+        catch (FormatException) { return false; }
     }
 
     private AccessKey? BuildAccessKey(out string? error)
@@ -107,6 +134,8 @@ public sealed partial class MainViewModel
         }
         // IDL: BAP key seed from characters 2–29 of the single-line MRZ (ISO/IEC 18013-3 8.2.3).
         if (pastedIdlMrz != null) return new AccessKey.MrzKey(pastedIdlMrz.BapKeySeedInformation) { IsIdlInputString = true };
+        // IDL input string from an SAI: used as printed, prefix included (18013-3 8.5.4, 8.7.3).
+        if (pastedIdlInput != null) return new AccessKey.MrzKey(pastedIdlInput.Value) { IsIdlInputString = true };
         var doc = DocumentNumber.Trim().ToUpperInvariant();
         // A pasted MRZ supplies its own check digits and the extended document number (9303-3 4.2.4, 9303-11 9.7.2).
         if (pastedMrz != null && pastedMrz.DocumentNumber.TrimEnd('<') == doc && pastedMrz.DateOfBirth == DateOfBirth && pastedMrz.DateOfExpiry == DateOfExpiry)
@@ -146,7 +175,7 @@ public sealed partial class MainViewModel
             {
                 1 => [EmrtdReader.DocumentApplication.Emrtd],
                 2 => [EmrtdReader.DocumentApplication.Idl],
-                _ when pastedIdlMrz != null && !UseCan => [EmrtdReader.DocumentApplication.Idl],
+                _ when (pastedIdlMrz != null || pastedIdlInput != null) && !UseCan => [EmrtdReader.DocumentApplication.Idl],
                 _ => [EmrtdReader.DocumentApplication.Emrtd, EmrtdReader.DocumentApplication.Idl],
             };
             ReadStage = T("PKI-Speicher laden", "Loading the PKI store");

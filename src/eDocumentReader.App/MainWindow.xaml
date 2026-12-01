@@ -109,7 +109,7 @@
                                                 </Style.Triggers>
                                             </Style>
                                         </StackPanel.Style>
-                                        <TextBlock Text="{l:Tr 'MRZ einfügen (Pass/ID vollständig oder TD3-Zeile 2, Führerschein 30-stellig):', En='Paste the MRZ (passport/ID complete or TD3 line 2, driving licence 30 characters):'}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{l:Tr 'MRZ einfügen (Pass/ID vollständig oder TD3-Zeile 2, Führerschein 30-stellig) oder Führerschein-Input-String aus der SAI (wie gedruckt, z. B. 1ABC123…):', En='Paste the MRZ (passport/ID complete or TD3 line 2, driving licence 30 characters) or the driving licence input string from the SAI (as printed, e.g. 1ABC123…):'}" TextWrapping="Wrap" />
                                         <TextBox Style="{StaticResource Mono}" Text="{Binding MrzInput, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" Height="48"
                                                  VerticalScrollBarVisibility="Auto" />
                                         <Grid Margin="0,4,0,0">

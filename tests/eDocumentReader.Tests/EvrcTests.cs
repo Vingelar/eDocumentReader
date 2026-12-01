@@ -147,6 +147,32 @@ public class IdlMrzTests
     public void NonIdlInput_IsRejected(string text) => Assert.False(eDocumentReader.Core.Documents.IdlMrz.LooksLikeIdlMrz(text));
 }
 
+public class IdlInputStringTests
+{
+    [Theory]
+    [InlineData("1ZZ0000000L00000", '1', false)]
+    [InlineData("PabcXYZ-09<", 'P', true)]
+    public void SaiInput_IsUsedAsPrinted(string text, char configuration, bool paceOnly)
+    {
+        var input = eDocumentReader.Core.Documents.IdlInputString.Parse("  " + text + " ");
+        Assert.Equal(text, input.Value); // prefix included, case kept: Kseed = SHA-1(input string), PACE password 01
+        Assert.Equal(configuration, input.Configuration);
+        Assert.Equal(paceOnly, input.PaceOnly);
+    }
+
+    [Theory]
+    [InlineData("ZZ0000000L00000")]   // without the protocol character
+    [InlineData("1ZZ 000")]           // space
+    [InlineData("1ZZ_000")]           // character outside 18013-3 8.3.2.2
+    [InlineData("1")]                 // no value
+    public void InvalidSaiInput_IsRejected(string text) =>
+        Assert.False(eDocumentReader.Core.Documents.IdlInputString.LooksLikeInputString(text));
+
+    [Fact]
+    public void SaiInput_LongerThan64_IsRejected() =>
+        Assert.False(eDocumentReader.Core.Documents.IdlInputString.LooksLikeInputString("1" + new string('A', 64)));
+}
+
 public class CommandChainingTests
 {
     [Fact]
