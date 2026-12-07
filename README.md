@@ -5,7 +5,7 @@
 Testsoftware zum Lesen und Prüfen elektronischer Dokumente über PC/SC-Leser (Windows, .NET 10, WPF).
 Oberfläche und Meldungen auf Deutsch oder Englisch (Menü *Einstellungen → Sprache*).
 
-![eDocumentReader: Testführerschein (IDL) von Pierre de Fermat gelesen mit PACE, TA und AA](docs/images/screenshot.png)
+![eDocumentReader: Testführerschein (IDL) von Pierre de Fermat gelesen mit PACE, CA, TA, AA und PA](docs/images/screenshot.png)
 
 ## Funktionen
 
@@ -62,7 +62,7 @@ verwenden (BSI TR-03110 Worked Example, BSI TR-03105-5 Referenzdatensatz).
 Test software for reading and checking electronic documents with PC/SC readers (Windows, .NET 10, WPF).
 User interface and messages in German or English (menu *Settings → Language*).
 
-![eDocumentReader: test driving licence (IDL) of Pierre de Fermat read with PACE, TA and AA](docs/images/screenshot.png)
+![eDocumentReader: test driving licence (IDL) of Pierre de Fermat read with PACE, CA, TA, AA and PA](docs/images/screenshot.png)
 
 ## Features
 
